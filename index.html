@@ -127,6 +127,8 @@
 
         // Visualizer for Multiplication (Area Model)
         const MultiplicationVisualizer = ({ f1, f2 }) => {
+            const [activeView, setActiveView] = useState('all');
+
             const imp1 = toImproper(f1.w, f1.n, f1.d);
             const imp2 = toImproper(f2.w, f2.n, f2.d);
 
@@ -173,28 +175,63 @@
             return (
                 <div className="flex flex-col items-center bg-white p-6 rounded-2xl shadow-sm border border-stone-200 overflow-auto w-full">
                     <h3 className="text-lg font-bold text-stone-700 mb-4">Area Model Visualization</h3>
-                    <div className="flex gap-4 mb-4 text-sm font-bold">
-                        <div className="flex items-center gap-2"><div className="w-4 h-4 bg-blue-300 rounded"></div> Fraction 1 Area</div>
-                        <div className="flex items-center gap-2"><div className="w-4 h-4 bg-yellow-300 rounded"></div> Fraction 2 Area</div>
-                        <div className="flex items-center gap-2"><div className="w-4 h-4 bg-green-400 rounded"></div> Intersection (Answer)</div>
+                    
+                    {/* Interactive Toggles */}
+                    <div className="flex flex-wrap justify-center gap-2 mb-6">
+                        <button 
+                            onClick={() => setActiveView('all')} 
+                            className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold border-2 transition-all ${activeView === 'all' ? 'bg-stone-700 border-stone-700 text-white shadow-md' : 'bg-stone-50 border-stone-200 text-stone-600 hover:bg-stone-100'}`}
+                        >
+                            <div className="flex -space-x-2">
+                                <div className="w-4 h-4 bg-blue-300 rounded-full border border-white"></div>
+                                <div className="w-4 h-4 bg-yellow-300 rounded-full border border-white"></div>
+                            </div>
+                            Show All
+                        </button>
+                        <button 
+                            onClick={() => setActiveView('f1')} 
+                            className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold border-2 transition-all ${activeView === 'f1' ? 'bg-blue-100 border-blue-400 text-blue-800 shadow-md' : 'bg-white border-blue-100 text-blue-600 hover:bg-blue-50'}`}
+                        >
+                            <div className="w-4 h-4 bg-blue-300 rounded"></div> Fraction 1
+                        </button>
+                        <button 
+                            onClick={() => setActiveView('f2')} 
+                            className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold border-2 transition-all ${activeView === 'f2' ? 'bg-yellow-100 border-yellow-400 text-yellow-800 shadow-md' : 'bg-white border-yellow-100 text-yellow-600 hover:bg-yellow-50'}`}
+                        >
+                            <div className="w-4 h-4 bg-yellow-300 rounded"></div> Fraction 2
+                        </button>
+                        <button 
+                            onClick={() => setActiveView('overlap')} 
+                            className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold border-2 transition-all ${activeView === 'overlap' ? 'bg-green-100 border-green-500 text-green-800 shadow-md' : 'bg-white border-green-100 text-green-600 hover:bg-green-50'}`}
+                        >
+                            <div className="w-4 h-4 bg-green-400 rounded"></div> Overlap (Answer)
+                        </button>
                     </div>
                     
                     <div className="max-w-full overflow-auto rounded-lg border-2 border-stone-300">
-                        <svg width={svgWidth} height={svgHeight} viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="bg-stone-50">
-                            {/* Explicitly draw the colored regions to avoid mix-blend-mode issues */}
+                        <svg width={svgWidth} height={svgHeight} viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="bg-stone-50 transition-all duration-300">
                             
-                            {/* Fraction 1 only (Bottom left if F2 doesn't cover it entirely) */}
-                            {w1 > 0 && wholesY * cellSize > h2 && (
-                                <rect x="0" y={h2} width={w1} height={wholesY * cellSize - h2} fill="#93c5fd" opacity="0.8" />
+                            {/* ALL VIEW */}
+                            {activeView === 'all' && (
+                                <g>
+                                    {w1 > 0 && wholesY * cellSize > h2 && <rect x="0" y={h2} width={w1} height={wholesY * cellSize - h2} fill="#93c5fd" opacity="0.8" />}
+                                    {h2 > 0 && wholesX * cellSize > w1 && <rect x={w1} y="0" width={wholesX * cellSize - w1} height={h2} fill="#fde047" opacity="0.8" />}
+                                    {w1 > 0 && h2 > 0 && <rect x="0" y="0" width={w1} height={h2} fill="#4ade80" opacity="0.9" />}
+                                </g>
                             )}
-                            
-                            {/* Fraction 2 only (Top right if F1 doesn't cover it entirely) */}
-                            {h2 > 0 && wholesX * cellSize > w1 && (
-                                <rect x={w1} y="0" width={wholesX * cellSize - w1} height={h2} fill="#fde047" opacity="0.8" />
+
+                            {/* FRACTION 1 ONLY */}
+                            {activeView === 'f1' && w1 > 0 && (
+                                <rect x="0" y="0" width={w1} height={wholesY * cellSize} fill="#93c5fd" opacity="0.9" />
                             )}
-                            
-                            {/* Intersection (Top left) */}
-                            {w1 > 0 && h2 > 0 && (
+
+                            {/* FRACTION 2 ONLY */}
+                            {activeView === 'f2' && h2 > 0 && (
+                                <rect x="0" y="0" width={wholesX * cellSize} height={h2} fill="#fde047" opacity="0.9" />
+                            )}
+
+                            {/* OVERLAP ONLY */}
+                            {activeView === 'overlap' && w1 > 0 && h2 > 0 && (
                                 <rect x="0" y="0" width={w1} height={h2} fill="#4ade80" opacity="0.9" />
                             )}
 
