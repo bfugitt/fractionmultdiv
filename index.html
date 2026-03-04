@@ -55,6 +55,7 @@
         };
 
         const toImproper = (w, n, d) => {
+            if (d === 0) return { n: w, d: 1 };
             return { n: (w * d) + n, d: d };
         };
 
@@ -75,8 +76,19 @@
         const FractionInput = ({ label, value, onChange, colorClass }) => {
             const handleChange = (field, val) => {
                 const num = parseInt(val) || 0;
-                // Prevent denominator from being 0 visually during typing
-                if (field === 'd' && num === 0) return; 
+                
+                // If denominator is set to 0, zero out the fraction part to indicate only whole number is used
+                if (field === 'd' && num === 0) {
+                    onChange({ ...value, n: 0, d: 0 });
+                    return;
+                }
+
+                // If they type a numerator while denominator is 0, auto-set denominator to 1
+                if (field === 'n' && value.d === 0 && num > 0) {
+                    onChange({ ...value, n: num, d: 1 });
+                    return;
+                }
+                
                 onChange({ ...value, [field]: num });
             };
 
@@ -113,7 +125,7 @@
                             <div className="h-1 bg-stone-800 w-full rounded-full"></div>
                             <input 
                                 type="number" 
-                                min="1"
+                                min="0"
                                 max="50"
                                 value={value.d} 
                                 onChange={(e) => handleChange('d', e.target.value)}
@@ -173,7 +185,7 @@
             }
 
             return (
-                <div className="flex flex-col items-center bg-white p-6 rounded-2xl shadow-sm border border-stone-200 overflow-auto w-full">
+                <div className="flex flex-col items-center justify-center bg-white p-6 rounded-2xl shadow-sm border border-stone-200 overflow-auto w-full h-full">
                     <h3 className="text-lg font-bold text-stone-700 mb-4">Area Model Visualization</h3>
                     
                     {/* Interactive Toggles */}
@@ -208,8 +220,8 @@
                         </button>
                     </div>
                     
-                    <div className="max-w-full overflow-auto rounded-lg border-2 border-stone-300">
-                        <svg width={svgWidth} height={svgHeight} viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="bg-stone-50 transition-all duration-300">
+                    <div className="max-w-full overflow-auto rounded-lg border-2 border-stone-300 w-full flex justify-center items-center bg-stone-50 flex-1 min-h-[200px]">
+                        <svg width="100%" height="100%" style={{ minWidth: '250px', maxHeight: '350px' }} viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="transition-all duration-300">
                             
                             {/* ALL VIEW */}
                             {activeView === 'all' && (
@@ -273,12 +285,12 @@
             const svgWidth = Math.max(maxWholes * scale + 40, bar1Width + 40);
 
             return (
-                <div className="flex flex-col items-center bg-white p-6 rounded-2xl shadow-sm border border-stone-200 overflow-auto w-full">
+                <div className="flex flex-col items-center justify-center bg-white p-6 rounded-2xl shadow-sm border border-stone-200 overflow-auto w-full h-full">
                     <h3 className="text-lg font-bold text-stone-700 mb-2">Measurement Model Visualization</h3>
-                    <p className="text-stone-500 text-sm mb-6 font-handwritten text-lg">"How many times does Fraction 2 fit into Fraction 1?"</p>
+                    <p className="text-stone-500 text-sm mb-6 font-handwritten text-lg text-center">"How many times does Fraction 2 fit into Fraction 1?"</p>
                     
-                    <div className="max-w-full overflow-auto w-full">
-                        <svg width={svgWidth} height="200" className="w-full min-w-[600px]">
+                    <div className="max-w-full overflow-auto w-full flex-1 flex justify-center items-center bg-stone-50 rounded-lg border-2 border-stone-300 p-4 min-h-[200px]">
+                        <svg width="100%" height="100%" viewBox={`0 0 ${svgWidth} 200`} style={{ minWidth: '250px', maxHeight: '250px' }} className="w-full">
                             {/* Number Line / Scale */}
                             <line x1="20" y1="30" x2={maxWholes * scale + 20} y2="30" stroke="#a8a29e" strokeWidth="2" />
                             {Array.from({length: maxWholes + 1}).map((_, i) => (
@@ -352,32 +364,50 @@
             return (
                 <div className="min-h-screen flex flex-col font-sans text-stone-800">
                     <header className="bg-stone-800 text-stone-100 p-4 shadow-md z-50">
-                        <div className="max-w-6xl mx-auto flex items-center gap-3">
+                        <div className="max-w-7xl mx-auto flex items-center gap-3">
                             <div className="text-green-400"><ICONS.Tree /></div>
                             <h1 className="text-xl font-bold tracking-wide">Fraction Forest: Multiply & Divide</h1>
                         </div>
                     </header>
 
-                    <main className="flex-1 max-w-6xl mx-auto w-full p-4 flex flex-col gap-6">
+                    <main className="flex-1 max-w-7xl mx-auto w-full p-4 flex flex-col gap-6">
                         
-                        {/* Input Panel */}
-                        <div className="wood-panel p-6 flex flex-col md:flex-row items-center justify-center gap-6">
-                            <FractionInput label="Fraction 1" value={f1} onChange={setF1} colorClass="border-blue-200" />
+                        {/* Top Row: Input & Visualizer Side-by-Side */}
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
                             
-                            <div className="flex flex-col items-center gap-2">
-                                <button 
-                                    onClick={() => setOperation(operation === 'multiply' ? 'divide' : 'multiply')}
-                                    className="w-16 h-16 bg-stone-700 hover:bg-stone-600 text-white rounded-full flex items-center justify-center shadow-lg border-4 border-stone-200 transition-transform active:scale-95"
-                                    title="Click to change operation"
-                                >
-                                    <OpIcon />
-                                </button>
-                                <span className="text-xs font-bold text-stone-500 uppercase tracking-widest bg-stone-200 px-2 py-1 rounded-full">
-                                    {operation === 'multiply' ? 'Multiply' : 'Divide'}
-                                </span>
+                            {/* Input Panel */}
+                            <div className="wood-panel p-6 flex flex-col md:flex-row flex-wrap items-center justify-center gap-6 h-full">
+                                <FractionInput label="Fraction 1" value={f1} onChange={setF1} colorClass="border-blue-200" />
+                                
+                                <div className="flex flex-col items-center gap-2">
+                                    <button 
+                                        onClick={() => setOperation(operation === 'multiply' ? 'divide' : 'multiply')}
+                                        className="w-16 h-16 bg-stone-700 hover:bg-stone-600 text-white rounded-full flex items-center justify-center shadow-lg border-4 border-stone-200 transition-transform active:scale-95"
+                                        title="Click to change operation"
+                                    >
+                                        <OpIcon />
+                                    </button>
+                                    <span className="text-xs font-bold text-stone-500 uppercase tracking-widest bg-stone-200 px-2 py-1 rounded-full">
+                                        {operation === 'multiply' ? 'Multiply' : 'Divide'}
+                                    </span>
+                                </div>
+
+                                <FractionInput label="Fraction 2" value={f2} onChange={setF2} colorClass="border-yellow-200" />
                             </div>
 
-                            <FractionInput label="Fraction 2" value={f2} onChange={setF2} colorClass="border-yellow-200" />
+                            {/* Visualizer Panel */}
+                            <div className="h-full flex flex-col">
+                                {isError ? (
+                                    <div className="bg-red-50 p-6 rounded-2xl text-center text-red-600 font-bold border border-red-200 h-full flex items-center justify-center">
+                                        Cannot complete calculation. Division by zero is undefined!
+                                    </div>
+                                ) : (
+                                    operation === 'multiply' 
+                                        ? <MultiplicationVisualizer f1={f1} f2={f2} />
+                                        : <DivisionVisualizer f1={f1} f2={f2} />
+                                )}
+                            </div>
+
                         </div>
 
                         {/* Results & Math Breakdown */}
@@ -457,17 +487,6 @@
 
                                 </div>
                             </div>
-                        )}
-
-                        {/* Visualizer Panel */}
-                        {isError ? (
-                            <div className="bg-red-50 p-6 rounded-2xl text-center text-red-600 font-bold border border-red-200">
-                                Cannot complete calculation. Division by zero is undefined!
-                            </div>
-                        ) : (
-                            operation === 'multiply' 
-                                ? <MultiplicationVisualizer f1={f1} f2={f2} />
-                                : <DivisionVisualizer f1={f1} f2={f2} />
                         )}
 
                     </main>
